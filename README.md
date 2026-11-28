@@ -2,6 +2,8 @@
 
 Per-frame 3D wind-tunnel CFD simulation and vorticity visualization for [BadApple.mp4](BadApple.mp4).
 
+![BadApple OpenFOAM Vorticity Prototype](prototype/renders/vort_00000.png)
+
 ## Physics & Coordinate System
 
 - **2D Obstacle Plane**: Each video frame (`480x360`, 4:3) is mapped onto `x in [-2.0, 2.0]`, `y in [-1.5, 1.5]`.
