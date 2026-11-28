@@ -6,13 +6,38 @@
 |---|---|---|
 | ![2D LBM Vorticity](prototype/2d_previews/preview_002.png) | ![2D LBM Apple Wake](prototype/2d_previews/preview_005.png) | ![2D LBM Vortex Street](prototype/2d_previews/preview_008.png) |
 
-## Features
+## Physical Simulation Model
 
-- **Zero-dependency streaming pipeline**: [run_2d.py](run_2d.py) streams raw grayscale frames from `ffmpeg` directly into [src/badapple_lbm.cpp](src/badapple_lbm.cpp) and pipes rendered RGB24 frames back to `ffmpeg` (with original AAC audio), leaving zero temporary frame files on disk.
-- **D2Q9 TRT + Smagorinsky LES solver**: Two-Relaxation-Time collision ($\Lambda = 1/4$) with Smagorinsky subgrid turbulence model (`tau = 0.518`, `smag_c = 0.16`) for high-Reynolds-number stability without checkerboard artifacts.
-- **Smooth morphing obstacles**: Temporal Noble-Torczynski partial bounce-back (`substeps = 18` per video frame) treats black pixels (`< 128`) as solid no-slip obstacles and white pixels as open fluid.
-- **Open-channel wind tunnel**: `+x` uniform inflow (`u_wind = 0.085`), convective outflow, and free-slip top/bottom boundaries on a padded `624x488` grid cropped cleanly to `480x360` and upscaled `2x` to `960x720`.
-- **Signed vorticity colormaps**: Computes $\omega_z = \partial_x v - \partial_y u$ with `icefire` (cyan/blue CCW vs fiery orange/gold CW) or `inferno` (`|\omega_z|`).
+[src/badapple_lbm.cpp](src/badapple_lbm.cpp) solves the weakly compressible 2D Navier–Stokes equations continuously across all video frames using the **D2Q9 Lattice Boltzmann Method** ($\Delta x = \Delta t = 1$, speed of sound $c_s^2 = 1/3$):
+
+1. **Equilibrium & Reynolds Number**:
+   - Standard D2Q9 equilibrium:
+     $$f_q^{\text{eq}}(\rho, \mathbf{u}) = w_q \rho \left(1 + 3(\mathbf{c}_q \cdot \mathbf{u}) + \frac{9}{2}(\mathbf{c}_q \cdot \mathbf{u})^2 - \frac{3}{2}|\mathbf{u}|^2\right)$$
+   - Base kinematic viscosity $\nu_0 = c_s^2(\tau_0 - \tfrac{1}{2}) = 0.006$ lattice units (`tau = 0.518`), giving $\mathrm{Re} = U L / \nu_0 \approx 1400\text{–}3000$ at `u_wind = 0.085` for typical silhouette feature sizes $L \approx 100\text{–}200\text{ px}$.
+
+2. **Two-Relaxation-Time (TRT) + Smagorinsky LES**:
+   - Distributions are split into symmetric ($f_q^+$) and antisymmetric ($f_q^-$) modes with magic parameter $\Lambda = (\tau^+ - \tfrac{1}{2})(\tau^- - \tfrac{1}{2}) = \frac{1}{4}$ to suppress odd–even checkerboard oscillations at pixelated boundaries.
+   - Local **Smagorinsky LES** eddy viscosity stabilizes high-Re shear layers from the non-equilibrium stress tensor magnitude $|\Pi|$ (`smag_c = 0.16`):
+     $$\tau_{\text{eff}} = \frac{1}{2}\left(\tau_0 + \sqrt{\tau_0^2 + 18 C_s^2 |\Pi| / \rho}\right)$$
+
+3. **Morphing Solid Obstacles (Noble–Torczynski Partial Bounce-Back)**:
+   - Frame luminance maps smoothly to solid fraction $B \in [0, 1]$ (`0` = white open fluid, `1` = black solid obstacle) and linearly interpolates $B(\alpha) = (1 - \alpha)B_{t-1} + \alpha B_t$ across `substeps = 18` substeps per video frame so fast silhouette transitions stir fluid smoothly without pressure shockwaves.
+   - Collision blends fluid TRT relaxation and bounce-back via $B_w = \frac{B(\tau_{\text{eff}} - 0.5)}{(1 - B) + (\tau_{\text{eff}} - 0.5)}$.
+
+4. **Wind Tunnel Domain & Boundary Conditions**:
+   - The `480x360` video plane is embedded in a padded `624x488` channel (`64` px upstream, `80` px downstream, `64` px top/bottom open bypass margins so 100%-black frames never choke the flow):
+     - **Inlet (`x = 0`)**: Uniform equilibrium wind $\mathbf{u} = (0.085, 0)$
+     - **Outlet (`x = nx - 1`)**: Zero-gradient convective outflow
+     - **Top / Bottom (`y = 0, ny - 1`)**: Free-slip specular reflection
+   - Output is cropped to the central `480x360` viewport and bilinearly upscaled `2x` to `960x720`.
+
+5. **Vorticity Calculation**:
+   - Out-of-plane vorticity is computed by central finite differences $\omega_z = \frac{\partial u_y}{\partial x} - \frac{\partial u_x}{\partial y}$ and mapped to `icefire` (cyan/blue counter-clockwise vs. fiery orange/gold clockwise) or `inferno` ($|\omega_z|$).
+
+## Pipeline & Performance
+
+- **Zero-dependency streaming**: [run_2d.py](run_2d.py) pipes raw grayscale frames from `ffmpeg` into `build/badapple_lbm` and streams rendered RGB24 frames straight back to `ffmpeg` (muxed with original AAC audio) with zero intermediate frame files on disk.
+- **Measured full-video benchmark** (12-thread AMD Ryzen 5 7535U, `960x720` @ 30 fps): all **6,572 frames** solved and encoded in **540.33s** (`12.16 FPS`).
 
 ## Requirements
 
