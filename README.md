@@ -2,6 +2,8 @@
 
 *Rule #86: If it exists, it runs Bad Apple!!* — now inside a real-time **2D C++/OpenMP Lattice Boltzmann (LBM) Computational Fluid Dynamics wind tunnel**, plotting signed vorticity ($\omega_z$).
 
+**[Watch the full render on YouTube](https://youtu.be/ljF01uqiWvA)**
+
 | Reimu Silhouette & Shear Layer | Tumbling Apple Turbulent Wake | Vortex Street (`+x` Wind) |
 |---|---|---|
 | ![2D LBM Vorticity](prototype/2d_previews/preview_002.png) | ![2D LBM Apple Wake](prototype/2d_previews/preview_005.png) | ![2D LBM Vortex Street](prototype/2d_previews/preview_008.png) |
