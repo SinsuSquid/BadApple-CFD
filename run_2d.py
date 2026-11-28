@@ -8,8 +8,6 @@ from pathlib import Path
 import subprocess
 import time
 
-from badapple_cfd.pipeline import select_video_encoder
-
 ROOT = Path(__file__).resolve().parent
 LBM_SRC = ROOT / "src" / "badapple_lbm.cpp"
 LBM_BIN = ROOT / "build" / "badapple_lbm"
@@ -23,6 +21,8 @@ def ensure_lbm_built() -> Path:
                 "g++",
                 "-O3",
                 "-march=native",
+                "-Wall",
+                "-Wextra",
                 "-std=c++17",
                 "-fopenmp",
                 str(LBM_SRC),
@@ -32,6 +32,30 @@ def ensure_lbm_built() -> Path:
             check=True,
         )
     return LBM_BIN
+
+
+def select_video_encoder(ffmpeg_encoders_output: str | None = None) -> list[str]:
+    """Choose the best available MP4-compatible ffmpeg video encoder flags."""
+    if ffmpeg_encoders_output is None:
+        res = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-encoders"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        ffmpeg_encoders_output = res.stdout
+
+    candidates = [
+        ("libx264", ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16"]),
+        ("libopenh264", ["-c:v", "libopenh264", "-pix_fmt", "yuv420p", "-b:v", "8M"]),
+        ("libsvtav1", ["-c:v", "libsvtav1", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "6"]),
+        ("libvpx-vp9", ["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-crf", "20", "-b:v", "0"]),
+        ("mpeg4", ["-c:v", "mpeg4", "-pix_fmt", "yuv420p", "-q:v", "2"]),
+    ]
+    for name, flags in candidates:
+        if f" {name} " in ffmpeg_encoders_output:
+            return flags
+    raise RuntimeError("No supported video encoder found in ffmpeg output.")
 
 
 def run_2d_pipeline(args: argparse.Namespace) -> None:

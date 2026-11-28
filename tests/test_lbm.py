@@ -1,4 +1,4 @@
-"""Tests for the 2D C++/OpenMP Lattice Boltzmann vorticity solver."""
+"""Tests for the 2D C++/OpenMP Lattice Boltzmann vorticity solver and runner."""
 
 from pathlib import Path
 import subprocess
@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from run_2d import ensure_lbm_built
+from run_2d import ensure_lbm_built, select_video_encoder
 
 
 class Lbm2dTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class Lbm2dTests(unittest.TestCase):
         expected_len = n_frames * w * h * 3
         self.assertEqual(len(res.stdout), expected_len)
 
-        # Inspect last frame: ensure obstacle center is dark and wake downstream has non-background colors
+        # Ensure obstacle center is dark and wake downstream has vorticity colors
         last = res.stdout[(n_frames - 1) * w * h * 3:]
         obs_off = (cy * w + cx) * 3
         wake_vals = [
@@ -51,6 +51,16 @@ class Lbm2dTests(unittest.TestCase):
         obs_sum = last[obs_off] + last[obs_off + 1] + last[obs_off + 2]
         self.assertLess(obs_sum, 80)
         self.assertGreater(max(wake_vals), 120)
+
+    def test_video_encoder_selection(self) -> None:
+        self.assertEqual(
+            select_video_encoder(" V....D libopenh264  OpenH264\n V..... libsvtav1  SVT-AV1\n")[1],
+            "libopenh264",
+        )
+        self.assertEqual(
+            select_video_encoder(" V....D libx264  x264\n V....D libopenh264  OpenH264\n")[1],
+            "libx264",
+        )
 
 
 if __name__ == "__main__":

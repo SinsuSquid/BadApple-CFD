@@ -1,11 +1,7 @@
 __pycache__/
 *.py[cod]
-*.ppm
 *.mp4
 build/
 output/
 cfd_work/
-proto_work/
-full_work/
-frames_test/
 .pytest_cache/
