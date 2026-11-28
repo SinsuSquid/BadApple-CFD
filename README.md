@@ -4,9 +4,7 @@
 
 **[Watch the full render on YouTube](https://youtu.be/ljF01uqiWvA)**
 
-| Reimu Silhouette & Shear Layer | Tumbling Apple Turbulent Wake | Vortex Street (`+x` Wind) |
-|---|---|---|
-| ![2D LBM Vorticity](prototype/2d_previews/preview_002.png) | ![2D LBM Apple Wake](prototype/2d_previews/preview_005.png) | ![2D LBM Vortex Street](prototype/2d_previews/preview_008.png) |
+![BadApple-CFD 2D Vorticity Preview](prototype/preview.gif)
 
 ## Physical Simulation Model
 
