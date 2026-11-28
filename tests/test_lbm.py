@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from run_2d import ensure_lbm_built, select_video_encoder
+from run_2d import ensure_lbm_built, parse_video_probe, select_video_encoder
 
 
 class Lbm2dTests(unittest.TestCase):
@@ -61,6 +61,13 @@ class Lbm2dTests(unittest.TestCase):
             select_video_encoder(" V....D libx264  x264\n V....D libopenh264  OpenH264\n")[1],
             "libx264",
         )
+
+    def test_video_probe_parsing(self) -> None:
+        w, h, fps = parse_video_probe(
+            '{"streams": [{"width": 640, "height": 480, "avg_frame_rate": "60000/1001"}]}'
+        )
+        self.assertEqual((w, h), (640, 480))
+        self.assertAlmostEqual(fps, 59.9400599, places=4)
 
 
 if __name__ == "__main__":

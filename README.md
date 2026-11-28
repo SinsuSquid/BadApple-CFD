@@ -41,10 +41,10 @@
 
 ## Requirements
 
-- `g++` with C++17 & OpenMP support (`-fopenmp`)
-- `ffmpeg`
+- `g++` with C++17 & OpenMP support (`-fopenmp`, or set `CXX`)
+- `ffmpeg` and `ffprobe`
 - Python 3 (standard library only — no `pip` packages required)
-- Source video placed at `BadApple.mp4` (`480x360`, 30 fps) or passed via `--video`
+- Source video placed at `BadApple.mp4` or passed via `--video` (resolution & FPS are auto-detected via `ffprobe`)
 
 ## Usage
 
